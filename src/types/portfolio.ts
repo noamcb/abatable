@@ -9,8 +9,14 @@ export type Position = {
   vintage: number;
 };
 
-export type PortfolioSummary = {
+export type SummaryMetrics = {
   totalTonnes: number;
   totalValue: number;
   averagePricePerTonne: number;
+};
+
+export type PortfolioSummary = {
+  all: SummaryMetrics;
+  available: SummaryMetrics;
+  retired: SummaryMetrics;
 };

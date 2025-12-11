@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import { Position } from "@/types/portfolio";
+import { Position, PortfolioSummary, SummaryMetrics } from "@/types/portfolio";
 import { PositionsTable } from "@/components/PositionsTable";
 import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const API_BASE_URL = "http://localhost:4000/api";
 
 const Index = () => {
   const [positions, setPositions] = useState<Position[]>([]);
   const [isLoadingPositions, setIsLoadingPositions] = useState(true);
+  const [summary, setSummary] = useState<PortfolioSummary | null>(null);
+  const [isLoadingSummary, setIsLoadingSummary] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchPositions();
+    fetchSummary();
   }, []);
 
   const fetchPositions = async () => {
@@ -34,6 +39,67 @@ const Index = () => {
     }
   };
 
+  const fetchSummary = async () => {
+    try {
+      setIsLoadingSummary(true);
+      const response = await fetch(`${API_BASE_URL}/portfolio/summary`);
+      if (!response.ok) throw new Error("Failed to fetch summary");
+      const data = await response.json();
+      setSummary(data);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description:
+          "Failed to load portfolio summary. Make sure the backend is running.",
+        variant: "destructive",
+      });
+      console.error("Error fetching summary:", error);
+    } finally {
+      setIsLoadingSummary(false);
+    }
+  };
+
+  const renderSummaryCards = (metrics: SummaryMetrics) => (
+    <div className="grid gap-4 md:grid-cols-3">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Total Tonnes
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">
+            {metrics.totalTonnes.toLocaleString()} t
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Total Value
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">
+            ${metrics.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Average Price per Tonne
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">
+            ${metrics.averagePricePerTonne.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -45,6 +111,36 @@ const Index = () => {
         </div>
 
         <div className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold mb-4">Portfolio Summary</h2>
+            {isLoadingSummary ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Loading summary...
+              </div>
+            ) : summary ? (
+              <Tabs defaultValue="all" className="w-full">
+                <TabsList>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                  <TabsTrigger value="available">Available</TabsTrigger>
+                  <TabsTrigger value="retired">Retired</TabsTrigger>
+                </TabsList>
+                <TabsContent value="all" className="mt-4">
+                  {renderSummaryCards(summary.all)}
+                </TabsContent>
+                <TabsContent value="available" className="mt-4">
+                  {renderSummaryCards(summary.available)}
+                </TabsContent>
+                <TabsContent value="retired" className="mt-4">
+                  {renderSummaryCards(summary.retired)}
+                </TabsContent>
+              </Tabs>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                No summary data available
+              </div>
+            )}
+          </div>
+
           <div>
             <h2 className="text-2xl font-bold mb-4">Positions</h2>
             {isLoadingPositions ? (

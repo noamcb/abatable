@@ -1,9 +1,9 @@
-import { Position, PortfolioSummary } from "../types";
+import { Position, PortfolioSummary, SummaryMetrics } from "../types";
 
 /**
- * Computes a summary of the given positions.
+ * Computes metrics for a given set of positions.
  */
-export function computeSummary(positions: Position[]): PortfolioSummary {
+function computeMetrics(positions: Position[]): SummaryMetrics {
   if (positions.length === 0) {
     return {
       totalTonnes: 0,
@@ -18,11 +18,25 @@ export function computeSummary(positions: Position[]): PortfolioSummary {
     0
   );
 
-  const averagePricePerTonne = totalValue / positions.length;
+  const averagePricePerTonne = totalValue / totalTonnes;
 
   return {
     totalTonnes,
     totalValue,
     averagePricePerTonne,
+  };
+}
+
+/**
+ * Computes a summary of the given positions, broken down by status.
+ */
+export function computeSummary(positions: Position[]): PortfolioSummary {
+  const availablePositions = positions.filter(pos => pos.status === "available");
+  const retiredPositions = positions.filter(pos => pos.status === "retired");
+
+  return {
+    all: computeMetrics(positions),
+    available: computeMetrics(availablePositions),
+    retired: computeMetrics(retiredPositions),
   };
 }
